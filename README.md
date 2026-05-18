@@ -1,0 +1,138 @@
+# Galaxy Diffusion
+
+Latent diffusion model with classifier-free guidance (CFG) for conditional image generation on the **Galaxy10 DECaLS** dataset — 17 736 RGB galaxy images from the Dark Energy Camera Legacy Survey, annotated with 10 morphological classes.
+
+## Task
+
+Generative model producing realistic galaxy images conditioned on morphology class. Two-stage pipeline:
+
+1. **VAE** — compress 256×256 RGB images into a compact 4×32×32 latent representation.
+2. **Latent diffusion** — train a denoising U-Net in latent space. At inference, reverse diffusion with CFG produces class-conditioned latents, decoded back to images by the VAE.
+
+This follows the core idea of Latent Diffusion Models (Rombach et al., 2022), scaled down for research use.
+
+## Dataset
+
+**Galaxy10 DECaLS**
+- 17 736 galaxy images, 256×256 px, 3-channel RGB
+- 10 morphological classes: Disturbed, Merging, Round Smooth, In-between Round Smooth, Cigar Shaped Smooth, Barred Spiral, Unbarred Tight Spiral, Unbarred Loose Spiral, Edge-on without Bulge, Edge-on with Bulge
+- Class distribution is reasonably balanced except for Cigar Shaped Smooth (334 samples, 1.9%)
+- Download: https://astronn.readthedocs.io/en/latest/galaxy10.html (HDF5, ~2.5 GB)
+
+## Project structure
+
+```
+galaxy_diffusion/
+├── src/
+│   └── galaxy_diffusion/
+│       ├── models/
+│       │   ├── vae.py           # VAE — image ↔ latent space
+│       │   ├── unet.py          # LatentUNet — denoiser in latent space
+│       │   └── classifier.py    # GalaxyCNN — pixel-space classifier for evaluation
+│       ├── diffusion/
+│       │   └── ddpm.py          # cosine schedule, forward diffusion, CFG sampling
+│       └── data/
+│           └── datasets.py      # Galaxy10Dataset (h5py), encode_dataset helper
+├── examples/
+│   ├── train_galaxy10.py        # VAE + latent diffusion training
+│   └── train_classifier.py      # CNN classifier training
+├── tests/
+│   ├── test_vae.py              # VAE shape and loss tests
+│   └── test_unet.py             # UNet shape and diffusion schedule tests
+├── notebooks/
+│   ├── demo_galaxy10.ipynb      # generation demo — CFG sampling, real vs generated
+│   └── galaxy10_analysis.ipynb  # EDA — class distribution, VAE quality, UMAP, Silhouette
+└── pyproject.toml
+```
+
+## Architecture
+
+### VAE
+
+Convolutional encoder–decoder with reparameterisation trick. Compresses 3×256×256 images to 4×32×32 latents (8× spatial compression).
+
+- **Encoder:** initial conv + 3× stride-2 conv (32→64→128 channels), outputs μ and log σ²
+- **Decoder:** mirror of encoder with transposed convolutions, Tanh output
+- **Loss:** MSE reconstruction + KL divergence (`kl_weight=0.001`)
+
+### LatentUNet
+
+U-Net denoiser operating on 4×32×32 latents with classifier-free guidance.
+
+```python
+LatentUNet(
+    latent_channels=4,
+    base_channels=128,
+    channel_mult=(1, 2, 4),   # 128ch @ 32×32 / 256ch @ 16×16 / 512ch @ 8×8
+    num_res_blocks=2,
+    time_emb_dim=256,
+    num_classes=10,
+    attn_levels=(1,),          # self-attention @ 16×16 + always in bottleneck
+)
+```
+
+- **~25M parameters**
+- **Conditioning:** AdaGN scale-shift — time and class embeddings modulate each ResBlock via `h = norm(h) * (1 + scale) + shift`
+- **CFG label dropout:** 10% during training
+- **Noise schedule:** cosine (T = 1000)
+- **Training:** AdamW (lr=2e-4, weight_decay=0.01), cosine annealing to 1e-6, gradient clipping (max norm 1.0)
+- **Loss:** Min-SNR weighted MSE — `weight = min(SNR_t, 5) / SNR_t` prevents high-noise timesteps from dominating
+
+### GalaxyCNN Classifier
+
+5-stage CNN trained from scratch for evaluation of generated images. Each stage is a `ConvBlock` with a residual shortcut (1×1 Conv projection on the skip path) for better gradient flow.
+
+```
+ConvBlock(3→32,   k=7) → 128×128   # skip: 1×1 Conv(3→32)   + pool
+ConvBlock(32→64,  k=3) →  64×64    # skip: 1×1 Conv(32→64)  + pool
+ConvBlock(64→128, k=3) →  32×32    # skip: 1×1 Conv(64→128) + pool
+ConvBlock(128→256,k=3) →  16×16    # skip: 1×1 Conv(128→256)+ pool
+ConvBlock(256→512,k=3) →   8×8     # skip: 1×1 Conv(256→512)+ pool
+GAP → Dropout(0.3) → Linear(512, 10)
+```
+
+- **~1.75M parameters**
+- **Training:** weighted cross-entropy (inverse class frequency) + `label_smoothing=0.1`, 120 epochs, cosine annealing 1e-3→1e-6
+- **Augmentation:** RandomResizedCrop (scale 0.8–1.0), hflip + vflip (p=0.5), rotation 0–360°, brightness/contrast jitter ±20%, GaussianBlur p=0.3
+
+### Classifier-Free Guidance (CFG)
+
+During training, class labels are replaced with a null token with probability 0.1. At sampling:
+
+```
+eps = eps_uncond + w * (eps_cond - eps_uncond)
+```
+
+Higher guidance scale `w` produces images more strongly tied to the requested class at the cost of diversity.
+
+## Installation
+
+```bash
+pip install -e ".[dev]"
+```
+
+## Usage
+
+**Train latent diffusion model:**
+```bash
+python examples/train_galaxy10.py --data path/to/Galaxy10_DECals.h5
+# resume with existing VAE weights:
+python examples/train_galaxy10.py --vae_ckpt models/latent_diffusion_galaxy10.pth
+```
+
+**Train classifier:**
+```bash
+python examples/train_classifier.py --data path/to/Galaxy10_DECals.h5
+```
+
+**Run tests:**
+```bash
+pytest tests/ -v
+```
+
+## References
+
+- Rombach et al., *High-Resolution Image Synthesis with Latent Diffusion Models*, CVPR 2022
+- Ho & Salimans, *Classifier-Free Diffusion Guidance*, NeurIPS 2021 Workshop
+- Hang et al., *Efficient Diffusion Training via Min-SNR Weighting Strategy*, ICCV 2023
+- Leung & Bovy, *Galaxy10 DECaLS*, https://astronn.readthedocs.io/en/latest/galaxy10.html

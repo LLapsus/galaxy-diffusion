@@ -1,0 +1,10 @@
+nohup: ignoring input
+Using device: cuda
+Loading Galaxy10_DECals.h5 into RAM ...
+Loaded 17736 images into RAM.
+Galaxy10 DECaLS: 17736 samples, 10 classes
+
+--- Training VAESupCon ---
+Epoch 10/100 — Loss: 0.2594 | Recon: 0.0133 | KL: 0.8559 | SupCon: 2.4525
+Epoch 20/100 — Loss: 0.2071 | Recon: 0.0128 | KL: 0.6996 | SupCon: 1.9359
+Epoch 30/100 — Loss: 0.2051 | Recon: 0.0126 | KL: 0.6376 | SupCon: 1.9187
