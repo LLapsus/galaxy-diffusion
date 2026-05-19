@@ -26,22 +26,30 @@ galaxy_diffusion/
 ├── src/
 │   └── galaxy_diffusion/
 │       ├── models/
-│       │   ├── vae.py           # VAE — image ↔ latent space
-│       │   ├── unet.py          # LatentUNet — denoiser in latent space
-│       │   └── classifier.py    # GalaxyCNN — pixel-space classifier for evaluation
+│       │   ├── vae.py            # VAE — image ↔ latent space
+│       │   ├── vae_supcon.py     # VAESupCon — VAE + SupCon projection head
+│       │   ├── unet.py           # LatentUNet — denoiser in latent space
+│       │   └── classifier.py     # GalaxyCNN — pixel-space classifier for evaluation
 │       ├── diffusion/
-│       │   └── ddpm.py          # cosine schedule, forward diffusion, CFG sampling
-│       └── data/
-│           └── datasets.py      # Galaxy10Dataset (h5py), encode_dataset helper
+│       │   └── ddpm.py           # cosine schedule, forward diffusion, CFG sampling
+│       ├── data/
+│       │   └── datasets.py       # Galaxy10Dataset (h5py), stratified_split, encode_dataset
+│       └── evaluation.py         # generate_images, classify_images, detect_solid_color
 ├── examples/
-│   ├── train_galaxy10.py        # VAE + latent diffusion training
-│   └── train_classifier.py      # CNN classifier training
+│   ├── train_galaxy10.py         # baseline VAE + latent diffusion training
+│   ├── train_galaxy10_supcon.py  # SupCon VAE + latent diffusion training
+│   └── train_classifier.py       # CNN classifier training
 ├── tests/
-│   ├── test_vae.py              # VAE shape and loss tests
-│   └── test_unet.py             # UNet shape and diffusion schedule tests
+│   ├── test_vae.py               # VAE shape and loss tests
+│   └── test_unet.py              # UNet shape and diffusion schedule tests
 ├── notebooks/
-│   ├── demo_galaxy10.ipynb      # generation demo — CFG sampling, real vs generated
-│   └── galaxy10_analysis.ipynb  # EDA — class distribution, VAE quality, UMAP, Silhouette
+│   ├── galaxy10_samples.ipynb          # dataset overview — class distribution, visual samples
+│   ├── galaxy10_vae_analysis.ipynb     # baseline VAE — reconstruction, UMAP, Silhouette
+│   ├── galaxy10_supcon_analysis.ipynb  # SupCon VAE — reconstruction, UMAP, Silhouette
+│   ├── classify_images_v6.ipynb        # evaluation — baseline diffusion v6
+│   ├── classify_images_supcon_v1.ipynb # evaluation — SupCon diffusion v1
+│   ├── eval_galaxy10_classifier.ipynb  # classifier validation on real images
+│   └── demo_galaxy10_diffusion.ipynb   # generation demo — CFG sampling, real vs generated
 └── pyproject.toml
 ```
 
@@ -54,6 +62,27 @@ Convolutional encoder–decoder with reparameterisation trick. Compresses 3×256
 - **Encoder:** initial conv + 3× stride-2 conv (32→64→128 channels), outputs μ and log σ²
 - **Decoder:** mirror of encoder with transposed convolutions, Tanh output
 - **Loss:** MSE reconstruction + KL divergence (`kl_weight=0.001`)
+- **~1.09M parameters**
+
+### VAESupCon
+
+Extension of `VAE` that adds a projection head trained with Supervised Contrastive loss (Khosla et al., 2020). The goal is to enforce class-separated structure in the latent space so the diffusion model can more reliably learn class-conditional distributions.
+
+```
+μ: (B, 4, 32, 32)
+→ flatten → (B, 4096)
+→ Linear(4096, 256) → ReLU
+→ Linear(256, 128)
+→ L2-normalise → z̃: (B, 128)
+```
+
+The projection head is used only during VAE training and discarded at inference. Total parameters: ~2.17M.
+
+**Combined loss:**
+
+```
+L = L_recon + β · L_KL + λ · L_SupCon    (β=0.001, λ=0.1, τ=0.07)
+```
 
 ### LatentUNet
 
@@ -92,6 +121,7 @@ GAP → Dropout(0.3) → Linear(512, 10)
 ```
 
 - **~1.75M parameters**
+- **Validation accuracy on real images: 84.6%**
 - **Training:** weighted cross-entropy (inverse class frequency) + `label_smoothing=0.1`, 120 epochs, cosine annealing 1e-3→1e-6
 - **Augmentation:** RandomResizedCrop (scale 0.8–1.0), hflip + vflip (p=0.5), rotation 0–360°, brightness/contrast jitter ±20%, GaussianBlur p=0.3
 
@@ -105,6 +135,23 @@ eps = eps_uncond + w * (eps_cond - eps_uncond)
 
 Higher guidance scale `w` produces images more strongly tied to the requested class at the cost of diversity.
 
+## Evaluation
+
+Generated images are evaluated using the trained GalaxyCNN classifier. Degenerate images (CFG-saturated or blank outputs) are detected and excluded before classification using a combined criterion:
+
+```python
+degenerate = (mean > 0.0) | (std < 0.05)   # images in [-1, 1]; galaxies have dark background
+```
+
+Metrics reported per run:
+- **Top-1 accuracy** on generated images (degenerate excluded)
+- **Degenerate rate** — fraction of generated images flagged per class
+
+| Model | Checkpoint | Top-1 acc (generated) | Degenerate (200 images) |
+|---|---|---|---|
+| Baseline VAE + v6 diffusion | `latent_diffusion_galaxy10_v6.pth` | 93.5% | 0 / 200 (0%) |
+| SupCon VAE + v1 diffusion   | `latent_diffusion_galaxy10_supcon_v1.pth` | — | — |
+
 ## Installation
 
 ```bash
@@ -113,11 +160,16 @@ pip install -e ".[dev]"
 
 ## Usage
 
-**Train latent diffusion model:**
+**Train baseline latent diffusion model:**
 ```bash
 python examples/train_galaxy10.py --data path/to/Galaxy10_DECals.h5
 # resume with existing VAE weights:
-python examples/train_galaxy10.py --vae_ckpt models/latent_diffusion_galaxy10.pth
+python examples/train_galaxy10.py --vae_ckpt models/latent_diffusion_galaxy10_v6.pth
+```
+
+**Train SupCon VAE + latent diffusion:**
+```bash
+python examples/train_galaxy10_supcon.py --data path/to/Galaxy10_DECals.h5
 ```
 
 **Train classifier:**
@@ -135,4 +187,5 @@ pytest tests/ -v
 - Rombach et al., *High-Resolution Image Synthesis with Latent Diffusion Models*, CVPR 2022
 - Ho & Salimans, *Classifier-Free Diffusion Guidance*, NeurIPS 2021 Workshop
 - Hang et al., *Efficient Diffusion Training via Min-SNR Weighting Strategy*, ICCV 2023
+- Khosla et al., *Supervised Contrastive Learning*, NeurIPS 2020
 - Leung & Bovy, *Galaxy10 DECaLS*, https://astronn.readthedocs.io/en/latest/galaxy10.html
