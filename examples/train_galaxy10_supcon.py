@@ -39,8 +39,8 @@ GRAD_CLIP      = 1.0
 WEIGHT_DECAY   = 0.01
 MIN_SNR_GAMMA  = 5.0
 KL_WEIGHT      = 0.001
-SUPCON_WEIGHT  = 0.1
-SUPCON_TEMP    = 0.07
+SUPCON_WEIGHT  = 0.01
+SUPCON_TEMP    = 0.1
 BATCH_SIZE     = 64   # larger than baseline to increase positive pairs per batch
 LATENT_BATCH   = 64
 GUIDANCE_SCALE      = 3.0
@@ -87,7 +87,7 @@ def parse_args():
 # ---------------------------------------------------------------------------
 def train_vae(vae, loader, epochs):
     optimizer = optim.Adam(vae.parameters(), lr=VAE_LR)
-    print("\n--- Training VAESupCon ---")
+    print("\n--- Training VAESupCon ---", flush=True)
     for epoch in range(epochs):
         vae.train()
         total, total_recon, total_kl, total_sc = 0.0, 0.0, 0.0, 0.0
@@ -113,7 +113,8 @@ def train_vae(vae, loader, epochs):
                 f" — Loss: {total/n:.4f}"
                 f" | Recon: {total_recon/n:.4f}"
                 f" | KL: {total_kl/n:.4f}"
-                f" | SupCon: {total_sc/n:.4f}"
+                f" | SupCon: {total_sc/n:.4f}",
+                flush=True,
             )
 
 
@@ -122,9 +123,9 @@ def train_diffusion(model, latent_loader, alpha_bar, epochs, resume_ckpt=None):
     scheduler = optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=epochs, eta_min=1e-6)
     if resume_ckpt:
         model.load_state_dict(torch.load(resume_ckpt, map_location=DEVICE)["model_state_dict"])
-        print(f"\n--- Resuming diffusion training from {resume_ckpt} ---")
+        print(f"\n--- Resuming diffusion training from {resume_ckpt} ---", flush=True)
     else:
-        print("\n--- Training latent diffusion model (v6 settings) ---")
+        print("\n--- Training latent diffusion model (v6 settings) ---", flush=True)
     for epoch in range(epochs):
         model.train()
         total = 0.0
@@ -154,7 +155,8 @@ def train_diffusion(model, latent_loader, alpha_bar, epochs, resume_ckpt=None):
             print(
                 f"Epoch {epoch+1}/{epochs}"
                 f" — Loss: {total/len(latent_loader):.4f}"
-                f" | LR: {scheduler.get_last_lr()[0]:.2e}"
+                f" | LR: {scheduler.get_last_lr()[0]:.2e}",
+                flush=True,
             )
 
 
@@ -165,23 +167,23 @@ def main():
     args = parse_args()
     os.makedirs(args.out_dir,   exist_ok=True)
     os.makedirs(args.model_dir, exist_ok=True)
-    print(f"Using device: {DEVICE}")
+    print(f"Using device: {DEVICE}", flush=True)
 
     dataset = Galaxy10Dataset(args.data)
     loader  = DataLoader(dataset, batch_size=BATCH_SIZE, shuffle=True,
                          num_workers=NUM_WORKERS, pin_memory=True)
-    print(f"Galaxy10 DECaLS: {len(dataset)} samples, {len(Galaxy10Dataset.CLASS_NAMES)} classes")
+    print(f"Galaxy10 DECaLS: {len(dataset)} samples, {len(Galaxy10Dataset.CLASS_NAMES)} classes", flush=True)
 
     vae = VAESupCon(**VAE_CONFIG).to(DEVICE)
     if args.vae_ckpt:
         vae.load_state_dict(torch.load(args.vae_ckpt, map_location=DEVICE)["vae_state_dict"])
-        print(f"\n--- VAESupCon loaded from {args.vae_ckpt} (skipping training) ---")
+        print(f"\n--- VAESupCon loaded from {args.vae_ckpt} (skipping training) ---", flush=True)
     else:
         train_vae(vae, loader, args.vae_epochs)
 
-    print("\n--- Encoding dataset ---")
+    print("\n--- Encoding dataset ---", flush=True)
     latents, labels = encode_dataset(vae, loader, DEVICE)
-    print(f"Latents: {latents.shape}, range [{latents.min():.3f}, {latents.max():.3f}]")
+    print(f"Latents: {latents.shape}, range [{latents.min():.3f}, {latents.max():.3f}]", flush=True)
     del dataset.images
     torch.cuda.empty_cache()
 
@@ -227,7 +229,7 @@ def main():
     out_path = os.path.join(args.out_dir, "galaxy10_supcon_samples.png")
     plt.savefig(out_path, bbox_inches="tight")
     plt.close()
-    print(f"Saved {out_path}")
+    print(f"Saved {out_path}", flush=True)
 
     # Save checkpoint — two VAE config keys so both VAE and VAESupCon can load it
     ckpt_path = os.path.join(args.model_dir, "latent_diffusion_galaxy10_supcon.pth")
@@ -240,7 +242,7 @@ def main():
         "vae_supcon_config": VAE_CONFIG,
         "unet_config":       UNET_CONFIG,
     }, ckpt_path)
-    print(f"Saved {ckpt_path}")
+    print(f"Saved {ckpt_path}", flush=True)
 
 
 if __name__ == "__main__":
