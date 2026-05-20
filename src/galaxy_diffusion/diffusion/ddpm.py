@@ -37,20 +37,24 @@ def sample_cfg(
     latents_std,
     device,
     guidance_scale=3.0,
+    cfg_rescale=0.0,
     clamp_latents=4.0,
 ):
     """
     DDPM reverse diffusion with classifier-free guidance.
 
     Args:
-        model:         trained LatentUNet
-        vae:           trained VAE for decoding latents to images
-        classes:       list of class indices to generate (one image per class)
+        model:          trained LatentUNet
+        vae:            trained VAE for decoding latents to images
+        classes:        list of class indices to generate (one image per class)
         alpha/alpha_bar: noise schedule tensors on device
-        latent_shape:  (C, H, W) shape of a single latent
+        latent_shape:   (C, H, W) shape of a single latent
         latents_mean/std: normalisation statistics used during encoding
         guidance_scale: CFG weight w; higher = stronger class conditioning
-        clamp_latents: clamp latent values before decoding to avoid VAE outliers
+        cfg_rescale:    CFG rescaling strength φ (Lin et al., 2023); 0.0 = disabled.
+                        Rescales the guided prediction to match the std of the
+                        conditional prediction, reducing saturation at high w.
+        clamp_latents:  clamp latent values before decoding to avoid VAE outliers
     """
     model.eval()
     vae.eval()
@@ -67,6 +71,13 @@ def sample_cfg(
         eps_cond   = model(z, t, c)
         eps_uncond = model(z, t, c_null)
         eps        = eps_uncond + guidance_scale * (eps_cond - eps_uncond)
+
+        if cfg_rescale > 0.0:
+            # Lin et al. (2023): rescale to match per-sample std of the conditional prediction
+            std_cond = eps_cond.std(dim=[1, 2, 3], keepdim=True)
+            std_cfg  = eps.std(dim=[1, 2, 3], keepdim=True).clamp(min=1e-8)
+            eps_rescaled = eps * (std_cond / std_cfg)
+            eps = cfg_rescale * eps_rescaled + (1 - cfg_rescale) * eps
 
         alpha_t    = alpha_bar[i]
         alpha_prev = alpha_bar[i - 1] if i > 0 else torch.tensor(1.0, device=device)

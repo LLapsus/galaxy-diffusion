@@ -4,18 +4,20 @@ import torch
 from .diffusion.ddpm import cosine_schedule, sample_cfg
 
 
-def generate_images(model, vae, diff_ckpt, classes, guidance_scale, n_per_class, device, verbose=True):
+def generate_images(model, vae, diff_ckpt, classes, guidance_scale, n_per_class, device,
+                    cfg_rescale=0.0, verbose=True):
     """
     Generate images using the latent diffusion model with CFG.
 
     Args:
-        model:          trained LatentUNet
+        model:          trained LatentUNet (or LatentUNetCA)
         vae:            trained VAE
         diff_ckpt:      checkpoint dict (must contain latents_mean, latents_std, vae_config)
         classes:        list of class indices to generate
         guidance_scale: CFG weight w
         n_per_class:    number of sampling rounds — total images = n_per_class * len(classes)
         device:         torch.device
+        cfg_rescale:    CFG rescaling strength φ (Lin et al., 2023); 0.0 = disabled
         verbose:        print progress every 5 rounds
 
     Returns:
@@ -26,7 +28,8 @@ def generate_images(model, vae, diff_ckpt, classes, guidance_scale, n_per_class,
     _, alpha, alpha_bar = cosine_schedule(T)
     alpha     = alpha.to(device)
     alpha_bar = alpha_bar.to(device)
-    latent_shape = (diff_ckpt["vae_config"]["latent_channels"], 32, 32)
+    vae_cfg      = diff_ckpt.get("vae_config") or diff_ckpt.get("vae_supcon_config")
+    latent_shape = (vae_cfg["latent_channels"], 32, 32)
 
     images, labels = [], []
     for i in range(n_per_class):
@@ -39,6 +42,7 @@ def generate_images(model, vae, diff_ckpt, classes, guidance_scale, n_per_class,
             latents_std=diff_ckpt["latents_std"],
             device=device,
             guidance_scale=guidance_scale,
+            cfg_rescale=cfg_rescale,
         )
         images.append(batch.cpu())
         labels.extend(classes)
