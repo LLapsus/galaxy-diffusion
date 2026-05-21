@@ -90,15 +90,13 @@ class AugmentedSubset(Dataset):
 # VAE reconstruction
 # ---------------------------------------------------------------------------
 @torch.no_grad()
-def vae_reconstruct(vae, images, batch_size=64):
-    """Pass all images through VAE encode→decode. Returns CPU tensor in [-1, 1]."""
+def vae_reconstruct_inplace(vae, images, batch_size=64):
+    """Reconstruct images through VAE encode→decode in-place to avoid doubling RAM."""
     vae.eval()
-    out = []
     for i in range(0, len(images), batch_size):
         batch = images[i : i + batch_size].to(DEVICE)
         recon, _, _ = vae(batch)
-        out.append(recon.cpu())
-    return torch.cat(out)
+        images[i : i + batch_size] = recon.cpu()
 
 
 # ---------------------------------------------------------------------------
@@ -186,7 +184,7 @@ def main():
     vae.load_state_dict(vae_ckpt["vae_state_dict"])
     print(f"VAE loaded from {args.vae_ckpt}")
     print("Reconstructing dataset through VAE (encode → decode) ...")
-    dataset.images = vae_reconstruct(vae, dataset.images)
+    vae_reconstruct_inplace(vae, dataset.images)
     print(f"Done. Image range: [{dataset.images.min():.3f}, {dataset.images.max():.3f}]")
     del vae
     torch.cuda.empty_cache()
