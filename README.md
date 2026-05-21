@@ -148,7 +148,7 @@ GAP → Dropout(0.3) → Linear(512, 10)
 ```
 
 - **~1.75M parameters**
-- **Validation accuracy on real images: 84.6%**
+- **Training data:** the full Galaxy10 dataset is first passed through the VAE (encode → decode) before training — the classifier trains on VAE-reconstructed images to match the distribution of diffusion-generated outputs (VAE smoothing, no background noise)
 - **Training:** weighted cross-entropy (inverse class frequency) + `label_smoothing=0.1`, 120 epochs, cosine annealing 1e-3→1e-6
 - **Augmentation:** RandomResizedCrop (scale 0.8–1.0), hflip + vflip (p=0.5), rotation 0–360°, brightness/contrast jitter ±20%, GaussianBlur p=0.3
 
@@ -209,9 +209,11 @@ python examples/train_galaxy10_xattn.py \
 python examples/train_galaxy10_supcon.py --data path/to/Galaxy10_DECals.h5
 ```
 
-**Train classifier:**
+**Train classifier (on VAE-reconstructed images):**
 ```bash
-python examples/train_classifier.py --data path/to/Galaxy10_DECals.h5
+python examples/train_classifier.py \
+  --data path/to/Galaxy10_DECals.h5 \
+  --vae_ckpt models/latent_diffusion_galaxy10_adagn_v6.pth
 ```
 
 **Run tests:**
