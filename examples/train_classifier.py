@@ -1,9 +1,13 @@
 """
 Train a CNN classifier on Galaxy10 DECaLS from scratch.
 
+Images are first passed through a VAE (encode → decode) so the classifier trains
+on the same distribution as diffusion-generated images.
+
 Usage:
-  python examples/train_classifier.py
-  python examples/train_classifier.py --data path/to/Galaxy10_DECals.h5 --epochs 120
+  python examples/train_classifier.py \
+    --data path/to/Galaxy10_DECals.h5 \
+    --vae_ckpt models/latent_diffusion_galaxy10_adagn_v6.pth
 """
 
 import argparse
@@ -19,6 +23,7 @@ from torch.utils.data import DataLoader, Dataset
 
 from galaxy_diffusion.data.datasets import Galaxy10Dataset, stratified_split
 from galaxy_diffusion.models.classifier import GalaxyCNN
+from galaxy_diffusion.models.vae import VAE
 
 # ---------------------------------------------------------------------------
 # Config
@@ -79,6 +84,21 @@ class AugmentedSubset(Dataset):
                                        sigma=random.uniform(0.1, 1.0))
 
         return img, label
+
+
+# ---------------------------------------------------------------------------
+# VAE reconstruction
+# ---------------------------------------------------------------------------
+@torch.no_grad()
+def vae_reconstruct(vae, images, batch_size=64):
+    """Pass all images through VAE encode→decode. Returns CPU tensor in [-1, 1]."""
+    vae.eval()
+    out = []
+    for i in range(0, len(images), batch_size):
+        batch = images[i : i + batch_size].to(DEVICE)
+        recon, _, _ = vae(batch)
+        out.append(recon.cpu())
+    return torch.cat(out)
 
 
 # ---------------------------------------------------------------------------
@@ -147,6 +167,9 @@ def parse_args():
     p.add_argument("--data",      default=DATA_FILE)
     p.add_argument("--model_dir", default=MODEL_DIR)
     p.add_argument("--epochs",    type=int, default=EPOCHS)
+    p.add_argument("--vae_ckpt",  required=True,
+                   help="VAE checkpoint used to reconstruct images before training "
+                        "(e.g. models/latent_diffusion_galaxy10_adagn_v6.pth)")
     return p.parse_args()
 
 
@@ -157,6 +180,16 @@ def main():
 
     dataset = Galaxy10Dataset(args.data)
     labels  = dataset.labels
+
+    vae_ckpt = torch.load(args.vae_ckpt, map_location=DEVICE)
+    vae = VAE(**vae_ckpt["vae_config"]).to(DEVICE)
+    vae.load_state_dict(vae_ckpt["vae_state_dict"])
+    print(f"VAE loaded from {args.vae_ckpt}")
+    print("Reconstructing dataset through VAE (encode → decode) ...")
+    dataset.images = vae_reconstruct(vae, dataset.images)
+    print(f"Done. Image range: [{dataset.images.min():.3f}, {dataset.images.max():.3f}]")
+    del vae
+    torch.cuda.empty_cache()
 
     train_idx, val_idx = stratified_split(labels, VAL_FRAC)
     print(f"Train: {len(train_idx)}  Val: {len(val_idx)}")

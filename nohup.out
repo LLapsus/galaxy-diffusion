@@ -1,0 +1,6 @@
+usage: train_classifier.py [-h] [--data DATA] [--model_dir MODEL_DIR]
+                           [--epochs EPOCHS] --vae_ckpt VAE_CKPT
+train_classifier.py: error: unrecognized arguments: 7
+Device: cuda
+Loading Galaxy10_DECals.h5 into RAM ...
+Loaded 17736 images into RAM.
