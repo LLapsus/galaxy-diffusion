@@ -230,7 +230,7 @@ def main():
     print(f"Saved {out_path}")
 
     # Save checkpoint
-    ckpt_path = os.path.join(args.model_dir, "latent_diffusion_galaxy10_v7.pth")
+    ckpt_path = os.path.join(args.model_dir, "latent_diffusion_galaxy10_adagn_v7.pth")
     torch.save({
         "vae_state_dict":   vae.state_dict(),
         "model_state_dict": model.state_dict(),

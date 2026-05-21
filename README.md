@@ -28,7 +28,7 @@ galaxy_diffusion/
 │       ├── models/
 │       │   ├── vae.py            # VAE — image ↔ latent space
 │       │   ├── vae_supcon.py     # VAESupCon — VAE + SupCon projection head
-│       │   ├── unet.py           # LatentUNet — denoiser in latent space
+│       │   ├── unet.py           # LatentUNet (AdaGN) and LatentUNetCA (cross-attn)
 │       │   └── classifier.py     # GalaxyCNN — pixel-space classifier for evaluation
 │       ├── diffusion/
 │       │   └── ddpm.py           # cosine schedule, forward diffusion, CFG sampling
@@ -36,20 +36,24 @@ galaxy_diffusion/
 │       │   └── datasets.py       # Galaxy10Dataset (h5py), stratified_split, encode_dataset
 │       └── evaluation.py         # generate_images, classify_images, detect_solid_color
 ├── examples/
-│   ├── train_galaxy10.py         # baseline VAE + latent diffusion training
-│   ├── train_galaxy10_supcon.py  # SupCon VAE + latent diffusion training
+│   ├── train_galaxy10_adagn.py   # VAE + AdaGN latent diffusion training
+│   ├── train_galaxy10_xattn.py   # VAE + cross-attention latent diffusion training
+│   ├── train_galaxy10_supcon.py  # SupCon VAE + AdaGN latent diffusion training
 │   └── train_classifier.py       # CNN classifier training
 ├── tests/
 │   ├── test_vae.py               # VAE shape and loss tests
 │   └── test_unet.py              # UNet shape and diffusion schedule tests
 ├── notebooks/
-│   ├── galaxy10_samples.ipynb          # dataset overview — class distribution, visual samples
-│   ├── galaxy10_vae_analysis.ipynb     # baseline VAE — reconstruction, UMAP, Silhouette
-│   ├── galaxy10_supcon_analysis.ipynb  # SupCon VAE — reconstruction, UMAP, Silhouette
-│   ├── classify_images_v6.ipynb        # evaluation — baseline diffusion v6
-│   ├── classify_images_supcon_v1.ipynb # evaluation — SupCon diffusion v1
-│   ├── eval_galaxy10_classifier.ipynb  # classifier validation on real images
-│   └── demo_galaxy10_diffusion.ipynb   # generation demo — CFG sampling, real vs generated
+│   ├── galaxy10_samples.ipynb              # dataset overview — class distribution, visual samples
+│   ├── galaxy10_vae_analysis.ipynb         # baseline VAE — reconstruction, UMAP, Silhouette
+│   ├── galaxy10_vae_supcon_analysis.ipynb  # SupCon VAE — reconstruction, UMAP, Silhouette
+│   ├── classify_images_adagn_v6.ipynb      # evaluation — AdaGN diffusion v6
+│   ├── classify_images_adagn_v7.ipynb      # evaluation — AdaGN diffusion v7
+│   ├── classify_images_supcon_v1.ipynb     # evaluation — SupCon diffusion v1
+│   ├── classify_images_supcon_v2.ipynb     # evaluation — SupCon diffusion v2
+│   ├── eval_galaxy10_classifier.ipynb      # classifier validation on real images
+│   ├── demo_galaxy10_adagn.ipynb           # generation demo — AdaGN pipeline
+│   └── demo_galaxy10_supcon.ipynb          # generation demo — SupCon pipeline
 └── pyproject.toml
 ```
 
@@ -81,12 +85,12 @@ The projection head is used only during VAE training and discarded at inference.
 **Combined loss:**
 
 ```
-L = L_recon + β · L_KL + λ · L_SupCon    (β=0.001, λ=0.1, τ=0.07)
+L = L_recon + β · L_KL + λ · L_SupCon    (β=0.001, λ=0.01, τ=0.1)
 ```
 
-### LatentUNet
+### LatentUNet — AdaGN conditioning
 
-U-Net denoiser operating on 4×32×32 latents with classifier-free guidance.
+U-Net denoiser operating on 4×32×32 latents with classifier-free guidance. Time and class embeddings are summed and injected into each ResBlock via AdaGN scale-shift modulation.
 
 ```python
 LatentUNet(
@@ -101,11 +105,34 @@ LatentUNet(
 ```
 
 - **~25M parameters**
-- **Conditioning:** AdaGN scale-shift — time and class embeddings modulate each ResBlock via `h = norm(h) * (1 + scale) + shift`
+- **Conditioning:** `h = norm(h) * (1 + scale) + shift` where `scale, shift = Linear(time_emb + class_emb, 2×C)`
 - **CFG label dropout:** 10% during training
 - **Noise schedule:** cosine (T = 1000)
 - **Training:** AdamW (lr=2e-4, weight_decay=0.01), cosine annealing to 1e-6, gradient clipping (max norm 1.0)
-- **Loss:** Min-SNR weighted MSE — `weight = min(SNR_t, 5) / SNR_t` prevents high-noise timesteps from dominating
+- **Loss:** Min-SNR weighted MSE — `weight = min(SNR_t, 5) / SNR_t`
+
+### LatentUNetCA — cross-attention conditioning
+
+Variant of `LatentUNet` with separate conditioning pathways for time and class signals. Time embedding modulates each ResBlock via AdaGN (as above). Class embedding enters via a dedicated cross-attention block after each encoder/decoder level and in the bottleneck.
+
+```python
+LatentUNetCA(
+    latent_channels=4,
+    base_channels=128,
+    channel_mult=(1, 2, 4),
+    num_res_blocks=2,
+    time_emb_dim=256,
+    class_emb_dim=256,
+    num_classes=10,
+    attn_levels=(1,),
+    cross_attn_heads=4,
+)
+```
+
+- **~27.9M parameters**
+- **Cross-attention:** Q = feature map `(B, H×W, C)`, K/V = class embedding `(B, 1, 256)` — gives the class signal a spatially-aware, independent pathway
+- **CFG rescaling** (Lin et al., 2023) at sampling time (`φ=0.7`) — rescales the guided prediction to match the per-sample std of the conditional prediction, reducing saturation at high guidance scales
+- All other training hyperparameters match `LatentUNet`
 
 ### GalaxyCNN Classifier
 
@@ -133,7 +160,7 @@ During training, class labels are replaced with a null token with probability 0.
 eps = eps_uncond + w * (eps_cond - eps_uncond)
 ```
 
-Higher guidance scale `w` produces images more strongly tied to the requested class at the cost of diversity.
+Higher guidance scale `w` produces images more strongly tied to the requested class at the cost of diversity. `LatentUNetCA` additionally applies CFG rescaling to prevent saturation at high `w`.
 
 ## Evaluation
 
@@ -149,8 +176,11 @@ Metrics reported per run:
 
 | Model | Checkpoint | Top-1 acc (generated) | Degenerate (200 images) |
 |---|---|---|---|
-| Baseline VAE + v6 diffusion | `latent_diffusion_galaxy10_v6.pth` | 93.5% | 0 / 200 (0%) |
-| SupCon VAE + v1 diffusion   | `latent_diffusion_galaxy10_supcon_v1.pth` | — | — |
+| VAE + AdaGN v6 | `latent_diffusion_galaxy10_adagn_v6.pth` | **93.5%** | 0 / 200 (0%) |
+| VAE + AdaGN v7 | `latent_diffusion_galaxy10_adagn_v7.pth` | — | — |
+| SupCon VAE + AdaGN v1 | `latent_diffusion_galaxy10_supcon_v1.pth` | — | 0 / 200 (0%) |
+| SupCon VAE + AdaGN v2 | `latent_diffusion_galaxy10_supcon_v2.pth` | 79.5% | — |
+| VAE + XAttn v1 | `latent_diffusion_galaxy10_xattn_v1.pth` | — | — |
 
 ## Installation
 
@@ -160,11 +190,18 @@ pip install -e ".[dev]"
 
 ## Usage
 
-**Train baseline latent diffusion model:**
+**Train AdaGN latent diffusion model:**
 ```bash
-python examples/train_galaxy10.py --data path/to/Galaxy10_DECals.h5
+python examples/train_galaxy10_adagn.py --data path/to/Galaxy10_DECals.h5
 # resume with existing VAE weights:
-python examples/train_galaxy10.py --vae_ckpt models/latent_diffusion_galaxy10_v6.pth
+python examples/train_galaxy10_adagn.py --vae_ckpt models/latent_diffusion_galaxy10_adagn_v6.pth
+```
+
+**Train cross-attention latent diffusion model:**
+```bash
+python examples/train_galaxy10_xattn.py \
+  --data path/to/Galaxy10_DECals.h5 \
+  --vae_ckpt models/latent_diffusion_galaxy10_adagn_v6.pth
 ```
 
 **Train SupCon VAE + latent diffusion:**
@@ -188,4 +225,5 @@ pytest tests/ -v
 - Ho & Salimans, *Classifier-Free Diffusion Guidance*, NeurIPS 2021 Workshop
 - Hang et al., *Efficient Diffusion Training via Min-SNR Weighting Strategy*, ICCV 2023
 - Khosla et al., *Supervised Contrastive Learning*, NeurIPS 2020
+- Lin et al., *Common Diffusion Noise Schedules and Sample Steps are Flawed*, WACV 2024
 - Leung & Bovy, *Galaxy10 DECaLS*, https://astronn.readthedocs.io/en/latest/galaxy10.html

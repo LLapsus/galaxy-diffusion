@@ -1,16 +1,16 @@
 """
-Latent diffusion model v8 — cross-attention class conditioning + CFG rescaling.
+Latent diffusion model (xattn) — cross-attention class conditioning + CFG rescaling.
 
-Changes vs v6:
+Changes vs adagn:
   - LatentUNetCA: class conditioning via cross-attention instead of AdaGN sum
   - CFG rescaling (Lin et al., 2023) at sampling time (phi=0.7)
 
 VAE is reused from an existing checkpoint (--vae_ckpt required).
 
 Usage:
-  python examples/train_galaxy10_v8.py \
+  python examples/train_galaxy10_xattn.py \
     --data Galaxy10_DECals.h5 \
-    --vae_ckpt models/latent_diffusion_galaxy10_v6.pth
+    --vae_ckpt models/latent_diffusion_galaxy10_adagn_v6.pth
 """
 
 import argparse
@@ -45,7 +45,7 @@ GUIDANCE_SCALE  = 3.0
 CFG_RESCALE     = 0.7
 CFG_LABEL_DROPOUT = 0.10
 NUM_WORKERS     = 2
-OUT_DIR         = "outputs/galaxy10_v8"
+OUT_DIR         = "outputs/galaxy10_xattn_v1"
 MODEL_DIR       = "models"
 
 UNET_CONFIG = dict(
@@ -67,10 +67,10 @@ def parse_args():
     p.add_argument("--out_dir",         default=OUT_DIR)
     p.add_argument("--model_dir",       default=MODEL_DIR)
     p.add_argument("--vae_ckpt",        required=True,
-                   help="Checkpoint with a trained VAE (e.g. latent_diffusion_galaxy10_v6.pth)")
+                   help="Checkpoint with a trained VAE (e.g. latent_diffusion_galaxy10_adagn_v6.pth)")
     p.add_argument("--diff_epochs",     type=int, default=DIFF_EPOCHS)
     p.add_argument("--diff_resume_ckpt", default=None,
-                   help="Resume diffusion training from a v8 checkpoint")
+                   help="Resume diffusion training from an xattn checkpoint")
     return p.parse_args()
 
 
@@ -94,7 +94,7 @@ def train_diffusion(model, latent_loader, alpha_bar, epochs, resume_ckpt=None):
         print(f"\n--- Resuming diffusion training from {resume_ckpt} (epoch {start_epoch}) ---",
               flush=True)
     else:
-        print("\n--- Training latent diffusion model v8 (cross-attention) ---", flush=True)
+        print("\n--- Training latent diffusion model xattn_v1 (cross-attention) ---", flush=True)
 
     for epoch in range(start_epoch, epochs):
         model.train()
@@ -203,16 +203,16 @@ def main():
         ax.set_title(Galaxy10Dataset.CLASS_NAMES[i], fontsize=8)
         ax.axis("off")
     plt.suptitle(
-        f"Galaxy10 DECaLS — v8 (cross-attn) — w={GUIDANCE_SCALE}, φ={CFG_RESCALE}",
+        f"Galaxy10 DECaLS — xattn — w={GUIDANCE_SCALE}, φ={CFG_RESCALE}",
         fontsize=13, y=1.01,
     )
     plt.tight_layout()
-    out_path = os.path.join(args.out_dir, "galaxy10_v8_samples.png")
+    out_path = os.path.join(args.out_dir, "galaxy10_xattn_v1_samples.png")
     plt.savefig(out_path, bbox_inches="tight")
     plt.close()
     print(f"Saved {out_path}", flush=True)
 
-    ckpt_path = os.path.join(args.model_dir, "latent_diffusion_galaxy10_v8.pth")
+    ckpt_path = os.path.join(args.model_dir, "latent_diffusion_galaxy10_xattn_v1.pth")
     torch.save({
         "vae_state_dict":   vae.state_dict(),
         "model_state_dict": model.state_dict(),

@@ -1,0 +1,116 @@
+nohup: ignoring input
+Using device: cuda
+VAE loaded from models/latent_diffusion_galaxy10_v6.pth
+Loading Galaxy10_DECals.h5 into RAM ...
+Loaded 17736 images into RAM.
+Galaxy10 DECaLS: 17736 samples
+
+--- Encoding dataset ---
+Latents: torch.Size([17736, 4, 32, 32]), range [-8.193, 10.356]
+LatentUNetCA: 27.87M parameters
+
+--- Training latent diffusion model v8 (cross-attention) ---
+Epoch 10/1000 — Loss: 0.2857 | LR: 2.00e-04
+Epoch 20/1000 — Loss: 0.2835 | LR: 2.00e-04
+Epoch 30/1000 — Loss: 0.2786 | LR: 2.00e-04
+Epoch 40/1000 — Loss: 0.2815 | LR: 1.99e-04
+Epoch 50/1000 — Loss: 0.2799 | LR: 1.99e-04
+Epoch 60/1000 — Loss: 0.2833 | LR: 1.98e-04
+Epoch 70/1000 — Loss: 0.2784 | LR: 1.98e-04
+Epoch 80/1000 — Loss: 0.2799 | LR: 1.97e-04
+Epoch 90/1000 — Loss: 0.2783 | LR: 1.96e-04
+Epoch 100/1000 — Loss: 0.2774 | LR: 1.95e-04
+Epoch 110/1000 — Loss: 0.2753 | LR: 1.94e-04
+Epoch 120/1000 — Loss: 0.2714 | LR: 1.93e-04
+Epoch 130/1000 — Loss: 0.2716 | LR: 1.92e-04
+Epoch 140/1000 — Loss: 0.2738 | LR: 1.91e-04
+Epoch 150/1000 — Loss: 0.2757 | LR: 1.89e-04
+Epoch 160/1000 — Loss: 0.2694 | LR: 1.88e-04
+Epoch 170/1000 — Loss: 0.2712 | LR: 1.86e-04
+Epoch 180/1000 — Loss: 0.2659 | LR: 1.85e-04
+Epoch 190/1000 — Loss: 0.2699 | LR: 1.83e-04
+Epoch 200/1000 — Loss: 0.2680 | LR: 1.81e-04
+Epoch 210/1000 — Loss: 0.2700 | LR: 1.79e-04
+Epoch 220/1000 — Loss: 0.2634 | LR: 1.77e-04
+Epoch 230/1000 — Loss: 0.2633 | LR: 1.75e-04
+Epoch 240/1000 — Loss: 0.2650 | LR: 1.73e-04
+Epoch 250/1000 — Loss: 0.2656 | LR: 1.71e-04
+Epoch 260/1000 — Loss: 0.2643 | LR: 1.69e-04
+Epoch 270/1000 — Loss: 0.2649 | LR: 1.66e-04
+Epoch 280/1000 — Loss: 0.2619 | LR: 1.64e-04
+Epoch 290/1000 — Loss: 0.2601 | LR: 1.61e-04
+Epoch 300/1000 — Loss: 0.2602 | LR: 1.59e-04
+Epoch 310/1000 — Loss: 0.2573 | LR: 1.56e-04
+Epoch 320/1000 — Loss: 0.2584 | LR: 1.54e-04
+Epoch 330/1000 — Loss: 0.2557 | LR: 1.51e-04
+Epoch 340/1000 — Loss: 0.2564 | LR: 1.48e-04
+Epoch 350/1000 — Loss: 0.2570 | LR: 1.46e-04
+Epoch 360/1000 — Loss: 0.2558 | LR: 1.43e-04
+Epoch 370/1000 — Loss: 0.2533 | LR: 1.40e-04
+Epoch 380/1000 — Loss: 0.2560 | LR: 1.37e-04
+Epoch 390/1000 — Loss: 0.2546 | LR: 1.34e-04
+Epoch 400/1000 — Loss: 0.2548 | LR: 1.31e-04
+Epoch 410/1000 — Loss: 0.2524 | LR: 1.28e-04
+Epoch 420/1000 — Loss: 0.2508 | LR: 1.25e-04
+Epoch 430/1000 — Loss: 0.2517 | LR: 1.22e-04
+Epoch 440/1000 — Loss: 0.2528 | LR: 1.19e-04
+Epoch 450/1000 — Loss: 0.2485 | LR: 1.16e-04
+Epoch 460/1000 — Loss: 0.2487 | LR: 1.13e-04
+Epoch 470/1000 — Loss: 0.2496 | LR: 1.10e-04
+Epoch 480/1000 — Loss: 0.2497 | LR: 1.07e-04
+Epoch 490/1000 — Loss: 0.2509 | LR: 1.04e-04
+Epoch 500/1000 — Loss: 0.2469 | LR: 1.00e-04
+Epoch 510/1000 — Loss: 0.2470 | LR: 9.74e-05
+Epoch 520/1000 — Loss: 0.2507 | LR: 9.43e-05
+Epoch 530/1000 — Loss: 0.2466 | LR: 9.11e-05
+Epoch 540/1000 — Loss: 0.2451 | LR: 8.80e-05
+Epoch 550/1000 — Loss: 0.2449 | LR: 8.49e-05
+Epoch 560/1000 — Loss: 0.2478 | LR: 8.19e-05
+Epoch 570/1000 — Loss: 0.2467 | LR: 7.88e-05
+Epoch 580/1000 — Loss: 0.2454 | LR: 7.58e-05
+Epoch 590/1000 — Loss: 0.2465 | LR: 7.27e-05
+Epoch 600/1000 — Loss: 0.2456 | LR: 6.98e-05
+Epoch 610/1000 — Loss: 0.2442 | LR: 6.68e-05
+Epoch 620/1000 — Loss: 0.2423 | LR: 6.39e-05
+Epoch 630/1000 — Loss: 0.2394 | LR: 6.10e-05
+Epoch 640/1000 — Loss: 0.2421 | LR: 5.81e-05
+Epoch 650/1000 — Loss: 0.2400 | LR: 5.53e-05
+Epoch 660/1000 — Loss: 0.2394 | LR: 5.26e-05
+Epoch 670/1000 — Loss: 0.2425 | LR: 4.99e-05
+Epoch 680/1000 — Loss: 0.2417 | LR: 4.72e-05
+Epoch 690/1000 — Loss: 0.2386 | LR: 4.46e-05
+Epoch 700/1000 — Loss: 0.2408 | LR: 4.20e-05
+Epoch 710/1000 — Loss: 0.2404 | LR: 3.95e-05
+Epoch 720/1000 — Loss: 0.2394 | LR: 3.71e-05
+Epoch 730/1000 — Loss: 0.2391 | LR: 3.47e-05
+Epoch 740/1000 — Loss: 0.2389 | LR: 3.24e-05
+Epoch 750/1000 — Loss: 0.2383 | LR: 3.01e-05
+Epoch 760/1000 — Loss: 0.2380 | LR: 2.80e-05
+Epoch 770/1000 — Loss: 0.2374 | LR: 2.59e-05
+Epoch 780/1000 — Loss: 0.2388 | LR: 2.38e-05
+Epoch 790/1000 — Loss: 0.2354 | LR: 2.19e-05
+Epoch 800/1000 — Loss: 0.2367 | LR: 2.00e-05
+Epoch 810/1000 — Loss: 0.2415 | LR: 1.82e-05
+Epoch 820/1000 — Loss: 0.2378 | LR: 1.65e-05
+Epoch 830/1000 — Loss: 0.2396 | LR: 1.49e-05
+Epoch 840/1000 — Loss: 0.2388 | LR: 1.33e-05
+Epoch 850/1000 — Loss: 0.2367 | LR: 1.18e-05
+Epoch 860/1000 — Loss: 0.2392 | LR: 1.05e-05
+Epoch 870/1000 — Loss: 0.2380 | LR: 9.18e-06
+Epoch 880/1000 — Loss: 0.2351 | LR: 7.99e-06
+Epoch 890/1000 — Loss: 0.2365 | LR: 6.88e-06
+Epoch 900/1000 — Loss: 0.2351 | LR: 5.87e-06
+Epoch 910/1000 — Loss: 0.2363 | LR: 4.95e-06
+Epoch 920/1000 — Loss: 0.2390 | LR: 4.13e-06
+Epoch 930/1000 — Loss: 0.2353 | LR: 3.40e-06
+Epoch 940/1000 — Loss: 0.2372 | LR: 2.76e-06
+Epoch 950/1000 — Loss: 0.2341 | LR: 2.23e-06
+Epoch 960/1000 — Loss: 0.2365 | LR: 1.78e-06
+Epoch 970/1000 — Loss: 0.2363 | LR: 1.44e-06
+Epoch 980/1000 — Loss: 0.2353 | LR: 1.20e-06
+Epoch 990/1000 — Loss: 0.2341 | LR: 1.05e-06
+Epoch 1000/1000 — Loss: 0.2342 | LR: 1.00e-06
+
+--- Sampling ---
+Saved outputs/galaxy10_v8/galaxy10_v8_samples.png
+Saved models/latent_diffusion_galaxy10_v8.pth
