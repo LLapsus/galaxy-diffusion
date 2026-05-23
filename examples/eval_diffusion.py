@@ -75,7 +75,7 @@ def compute_metrics(preds, labels):
     return recall, precision
 
 
-def save_confusion_matrix(preds, labels, w, out_dir):
+def save_confusion_matrix(preds, labels, w, phi_tag, out_dir):
     cm = confusion_matrix(labels, preds, normalize="true")
     fig, ax = plt.subplots(figsize=(9, 7))
     sns.heatmap(cm, annot=True, fmt=".2f", cmap="Oranges", ax=ax,
@@ -83,9 +83,9 @@ def save_confusion_matrix(preds, labels, w, out_dir):
                 yticklabels=[f"{i}: {n[:12]}" for i, n in enumerate(CLASS_NAMES)])
     ax.set_xlabel("Predicted")
     ax.set_ylabel("Intended")
-    ax.set_title(f"Confusion matrix — w={w:.1f} (row-normalised)")
+    ax.set_title(f"Confusion matrix — w={w:.1f}, {phi_tag} (row-normalised)")
     plt.tight_layout()
-    path = os.path.join(out_dir, f"confusion_w{w:.1f}.png")
+    path = os.path.join(out_dir, f"confusion_w{w:.1f}_{phi_tag}.png")
     plt.savefig(path, dpi=120, bbox_inches="tight")
     plt.close()
     return path
@@ -152,11 +152,24 @@ def main():
     print(f"N per class: {args.n_per_class}  |  CFG rescale: {args.cfg_rescale}\n",
           flush=True)
 
+    phi = args.cfg_rescale
+    phi_tag = f"phi{phi}"
+
+    # Open CSVs for progressive writing
+    metrics_path = os.path.join(args.out_dir, f"metrics_{phi_tag}.csv")
+    summary_path = os.path.join(args.out_dir, f"summary_{phi_tag}.csv")
+    metrics_fields  = ["guidance_scale", "class_id", "class_name", "recall", "precision"]
+    summary_fields  = ["guidance_scale", "overall_recall", "macro_recall", "macro_precision"]
+    metrics_file = open(metrics_path, "w", newline="")
+    summary_file = open(summary_path, "w", newline="")
+    metrics_writer = csv.DictWriter(metrics_file, fieldnames=metrics_fields)
+    summary_writer = csv.DictWriter(summary_file, fieldnames=summary_fields)
+    metrics_writer.writeheader()
+    summary_writer.writeheader()
+
     # Accumulate results
     all_recall    = []   # (n_scales, n_classes)
     all_precision = []
-    summary_rows  = []
-    metrics_rows  = []
 
     for w in args.scales:
         print(f"--- w={w:.1f} ---", flush=True)
@@ -181,61 +194,57 @@ def main():
         all_recall.append(recall)
         all_precision.append(precision)
 
-        summary_rows.append({
+        summary_writer.writerow({
             "guidance_scale":   w,
             "overall_recall":   round(float(overall_recall),  4),
             "macro_recall":     round(float(macro_recall),    4),
             "macro_precision":  round(float(macro_precision), 4),
         })
+        summary_file.flush()
 
         for c in range(NUM_CLASSES):
-            metrics_rows.append({
+            metrics_writer.writerow({
                 "guidance_scale": w,
                 "class_id":       c,
                 "class_name":     CLASS_NAMES[c],
                 "recall":         round(float(recall[c]),    4),
                 "precision":      round(float(precision[c]), 4),
             })
+        metrics_file.flush()
 
-        cm_path = save_confusion_matrix(preds, labels, w, args.out_dir)
+        cm_path = save_confusion_matrix(preds, labels, w, phi_tag, args.out_dir)
 
-        print(f"  overall recall: {overall_recall:.4f}  "
-              f"macro recall: {macro_recall:.4f}  "
-              f"macro precision: {macro_precision:.4f}", flush=True)
-        print(f"  confusion matrix saved: {cm_path}", flush=True)
+        print(f"\n  {'Class':30s}  {'N':>4}  {'Recall':>7}  {'Precision':>10}", flush=True)
+        print(f"  {'-'*56}", flush=True)
+        for c in range(NUM_CLASSES):
+            n = (labels == c).sum()
+            print(f"  {CLASS_NAMES[c]:30s}  {n:>4}  {recall[c]:>7.3f}  {precision[c]:>10.3f}",
+                  flush=True)
+        print(f"  {'Macro mean':30s}  {'':>4}  {macro_recall:>7.3f}  {macro_precision:>10.3f}",
+              flush=True)
+        print(f"  Overall recall: {overall_recall:.4f}", flush=True)
+        print(f"  Confusion matrix saved: {cm_path}\n", flush=True)
 
-    # Save CSVs
-    metrics_path = os.path.join(args.out_dir, "metrics.csv")
-    with open(metrics_path, "w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=["guidance_scale", "class_id", "class_name",
-                                          "recall", "precision"])
-        w.writeheader()
-        w.writerows(metrics_rows)
+    metrics_file.close()
+    summary_file.close()
     print(f"\nSaved {metrics_path}", flush=True)
-
-    summary_path = os.path.join(args.out_dir, "summary.csv")
-    with open(summary_path, "w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=["guidance_scale", "overall_recall",
-                                          "macro_recall", "macro_precision"])
-        w.writeheader()
-        w.writerows(summary_rows)
     print(f"Saved {summary_path}", flush=True)
 
     # Plots
-    recall_path = os.path.join(args.out_dir, "recall_vs_w.png")
+    recall_path = os.path.join(args.out_dir, f"recall_vs_w_{phi_tag}.png")
     plot_metric_vs_w(
         args.scales, all_recall,
         ylabel="Recall",
-        title=f"Per-class recall vs guidance scale  (φ={args.cfg_rescale}, N={args.n_per_class}/class)",
+        title=f"Per-class recall vs guidance scale  (φ={phi}, N={args.n_per_class}/class)",
         out_path=recall_path,
     )
     print(f"Saved {recall_path}", flush=True)
 
-    precision_path = os.path.join(args.out_dir, "precision_vs_w.png")
+    precision_path = os.path.join(args.out_dir, f"precision_vs_w_{phi_tag}.png")
     plot_metric_vs_w(
         args.scales, all_precision,
         ylabel="Precision",
-        title=f"Per-class precision vs guidance scale  (φ={args.cfg_rescale}, N={args.n_per_class}/class)",
+        title=f"Per-class precision vs guidance scale  (φ={phi}, N={args.n_per_class}/class)",
         out_path=precision_path,
     )
     print(f"Saved {precision_path}", flush=True)

@@ -4,3 +4,20 @@ train_classifier.py: error: unrecognized arguments: 7
 Device: cuda
 Loading Galaxy10_DECals.h5 into RAM ...
 Loaded 17736 images into RAM.
+Device: cuda
+Output: outputs/eval_xattn_v1
+Classifier loaded — val acc: 0.8292
+LatentUNetCA loaded — 27.87M params
+Scales: [1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 5.0]
+N per class: 200  |  CFG rescale: 0.6
+
+--- w=1.0 ---
+  5/200 batches done
+  10/200 batches done
+  15/200 batches done
+  20/200 batches done
+  25/200 batches done
+  30/200 batches done
+  35/200 batches done
+  40/200 batches done
+  45/200 batches done
