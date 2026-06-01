@@ -1,0 +1,81 @@
+guidance_scale,class_id,class_name,recall,precision
+1.0,0,Disturbed,0.34,0.4146
+1.0,1,Merging,0.42,0.8155
+1.0,2,Round Smooth,0.855,0.6381
+1.0,3,In-between Round Smooth,0.775,0.5784
+1.0,4,Cigar Shaped Smooth,0.825,0.7604
+1.0,5,Barred Spiral,0.455,0.7913
+1.0,6,Unbarred Tight Spiral,0.74,0.6041
+1.0,7,Unbarred Loose Spiral,0.525,0.4526
+1.0,8,Edge-on without Bulge,0.735,0.7656
+1.0,9,Edge-on with Bulge,0.74,0.7551
+1.5,0,Disturbed,0.6,0.7101
+1.5,1,Merging,0.765,0.9053
+1.5,2,Round Smooth,0.955,0.8093
+1.5,3,In-between Round Smooth,0.915,0.8281
+1.5,4,Cigar Shaped Smooth,0.935,0.8947
+1.5,5,Barred Spiral,0.73,0.8795
+1.5,6,Unbarred Tight Spiral,0.905,0.7211
+1.5,7,Unbarred Loose Spiral,0.66,0.6911
+1.5,8,Edge-on without Bulge,0.905,0.9427
+1.5,9,Edge-on with Bulge,0.925,0.9439
+2.0,0,Disturbed,0.78,0.8254
+2.0,1,Merging,0.86,0.9718
+2.0,2,Round Smooth,0.985,0.8834
+2.0,3,In-between Round Smooth,0.95,0.9223
+2.0,4,Cigar Shaped Smooth,0.94,0.9543
+2.0,5,Barred Spiral,0.81,0.9257
+2.0,6,Unbarred Tight Spiral,0.935,0.7695
+2.0,7,Unbarred Loose Spiral,0.705,0.7421
+2.0,8,Edge-on without Bulge,0.96,0.9412
+2.0,9,Edge-on with Bulge,0.96,0.9796
+2.5,0,Disturbed,0.795,0.8281
+2.5,1,Merging,0.895,0.9275
+2.5,2,Round Smooth,0.98,0.9032
+2.5,3,In-between Round Smooth,0.935,0.935
+2.5,4,Cigar Shaped Smooth,0.94,0.9641
+2.5,5,Barred Spiral,0.85,0.914
+2.5,6,Unbarred Tight Spiral,0.94,0.8319
+2.5,7,Unbarred Loose Spiral,0.805,0.8299
+2.5,8,Edge-on without Bulge,0.98,0.9469
+2.5,9,Edge-on with Bulge,0.945,0.9947
+3.0,0,Disturbed,0.89,0.8599
+3.0,1,Merging,0.955,0.9598
+3.0,2,Round Smooth,0.935,0.9689
+3.0,3,In-between Round Smooth,0.945,0.9497
+3.0,4,Cigar Shaped Smooth,0.92,0.9485
+3.0,5,Barred Spiral,0.925,0.8726
+3.0,6,Unbarred Tight Spiral,0.86,0.8821
+3.0,7,Unbarred Loose Spiral,0.88,0.9026
+3.0,8,Edge-on without Bulge,0.98,0.9202
+3.0,9,Edge-on with Bulge,0.96,0.9948
+3.5,0,Disturbed,0.865,0.8782
+3.5,1,Merging,0.95,0.9179
+3.5,2,Round Smooth,0.95,0.9314
+3.5,3,In-between Round Smooth,0.955,0.9795
+3.5,4,Cigar Shaped Smooth,0.905,0.9628
+3.5,5,Barred Spiral,0.91,0.8387
+3.5,6,Unbarred Tight Spiral,0.775,0.8611
+3.5,7,Unbarred Loose Spiral,0.9,0.8654
+3.5,8,Edge-on without Bulge,0.975,0.942
+3.5,9,Edge-on with Bulge,0.98,0.9949
+4.0,0,Disturbed,0.875,0.8216
+4.0,1,Merging,0.955,0.8527
+4.0,2,Round Smooth,0.94,0.8785
+4.0,3,In-between Round Smooth,0.905,0.9628
+4.0,4,Cigar Shaped Smooth,0.88,0.9263
+4.0,5,Barred Spiral,0.97,0.7886
+4.0,6,Unbarred Tight Spiral,0.625,0.8993
+4.0,7,Unbarred Loose Spiral,0.865,0.8782
+4.0,8,Edge-on without Bulge,0.94,0.9592
+4.0,9,Edge-on with Bulge,0.95,0.9845
+5.0,0,Disturbed,0.74,0.8
+5.0,1,Merging,0.94,0.7402
+5.0,2,Round Smooth,0.87,0.7982
+5.0,3,In-between Round Smooth,0.825,1.0
+5.0,4,Cigar Shaped Smooth,0.7,0.8537
+5.0,5,Barred Spiral,0.915,0.6466
+5.0,6,Unbarred Tight Spiral,0.265,0.7067
+5.0,7,Unbarred Loose Spiral,0.845,0.8048
+5.0,8,Edge-on without Bulge,0.945,0.781
+5.0,9,Edge-on with Bulge,0.985,0.9657
