@@ -39,6 +39,7 @@ def sample_cfg(
     guidance_scale=3.0,
     cfg_rescale=0.0,
     clamp_latents=4.0,
+    return_latents=False,
 ):
     """
     DDPM reverse diffusion with classifier-free guidance.
@@ -55,6 +56,11 @@ def sample_cfg(
                         Rescales the guided prediction to match the std of the
                         conditional prediction, reducing saturation at high w.
         clamp_latents:  clamp latent values before decoding to avoid VAE outliers
+        return_latents: if True, also return the clamped denormalised latents
+                        (the exact tensor passed to vae.decode)
+
+    Returns:
+        images, or (images, latents) if return_latents is True
     """
     model.eval()
     vae.eval()
@@ -87,5 +93,9 @@ def sample_cfg(
         if i > 0:
             z += beta_t.sqrt() * torch.randn_like(z)
 
-    z_denorm = z * latents_std.to(device) + latents_mean.to(device)
-    return vae.decode(z_denorm.clamp(-clamp_latents, clamp_latents))
+    z_denorm = (z * latents_std.to(device) + latents_mean.to(device)).clamp(
+        -clamp_latents, clamp_latents)
+    images = vae.decode(z_denorm)
+    if return_latents:
+        return images, z_denorm
+    return images
