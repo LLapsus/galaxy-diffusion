@@ -237,7 +237,7 @@ Released:
 - `galaxy10_classifier` — GalaxyCNN evaluation classifier
 
 ```bash
-# Download from the release (TODO(pavel): replace with the actual release tag/URL)
+# Download from the release https://huggingface.co/LLapsus/galaxy-diffusion
 # https://github.com/LLapsus/galaxy-diffusion/releases/tag/TODO(pavel)
 mkdir -p release && cd release
 # e.g. with the GitHub CLI:
