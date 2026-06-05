@@ -30,14 +30,33 @@ data/
 *.pth
 *.pt
 *.ckpt
+*.safetensors
+
+# Generated latents (kept locally, regenerable via examples/generate_latents.py)
+*.npz
 
 # Generated samples
 *.png
 *.jpg
 *.jpeg
+# ...but allow committed documentation figures (e.g. README key-result plot)
+!docs/figures/*.png
+
+# Logs / run artifacts
+*.log
+*.out
+nohup.out
+
+# Local tooling / secrets
+.claude/settings.local.json
+.env
+wandb/
 
 # IDE
 .vscode/
 .idea/
 *.swp
 *~
+
+# Release staging (assets uploaded to GitHub Releases, not committed)
+release/

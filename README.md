@@ -11,6 +11,23 @@ Generative model producing realistic galaxy images conditioned on morphology cla
 
 This follows the core idea of Latent Diffusion Models (Rombach et al., 2022), scaled down for research use.
 
+## Key result
+
+Sweeping the CFG guidance scale `w` and comparing generated vs. real latents on the
+real-data manifold shows the typicality–diversity trade-off directly: classifier
+recall peaks at intermediate `w` while manifold coverage falls monotonically — rising
+`w` over-extrapolates samples past their own class manifold rather than collapsing
+them onto prototypes. See `notebooks/coverage_latents_xattn_v1.ipynb`.
+
+<!-- TODO(pavel): add the coverage-vs-recall figure. The notebook plots it inline but
+     does not save a PNG; export it (e.g. to docs/figures/coverage_vs_recall.png) and
+     embed it here. Note: *.png is gitignored — add an exception for the docs figure. -->
+
+![Coverage vs. classifier recall over guidance scale](docs/figures/coverage_vs_recall.png)
+
+*Coverage decreases and classifier recall peaks at intermediate guidance — best
+all-round operating point ≈ `w` TODO(pavel). Exact numbers: TODO(pavel).*
+
 ## Dataset
 
 **Galaxy10 DECaLS**
@@ -39,7 +56,11 @@ galaxy_diffusion/
 │   ├── train_galaxy10_adagn.py   # VAE + AdaGN latent diffusion training
 │   ├── train_galaxy10_xattn.py   # VAE + cross-attention latent diffusion training
 │   ├── train_galaxy10_supcon.py  # SupCon VAE + AdaGN latent diffusion training
-│   └── train_classifier.py       # CNN classifier training
+│   ├── train_classifier.py       # CNN classifier training
+│   ├── eval_diffusion.py         # recall/precision vs guidance scale (sweeps w, φ)
+│   └── generate_latents.py       # sample and save latents to .npz (per w, φ)
+├── scripts/
+│   └── convert_to_safetensors.py # convert .pth checkpoints to .safetensors for release
 ├── tests/
 │   ├── test_vae.py               # VAE shape and loss tests
 │   └── test_unet.py              # UNet shape and diffusion schedule tests
@@ -51,9 +72,16 @@ galaxy_diffusion/
 │   ├── classify_images_adagn_v7.ipynb      # evaluation — AdaGN diffusion v7
 │   ├── classify_images_supcon_v1.ipynb     # evaluation — SupCon diffusion v1
 │   ├── classify_images_supcon_v2.ipynb     # evaluation — SupCon diffusion v2
+│   ├── classify_images_xattn_v1.ipynb      # evaluation — cross-attention diffusion v1
 │   ├── eval_galaxy10_classifier.ipynb      # classifier validation on real images
+│   ├── eval_xattn_v1_grid.ipynb            # recall/precision grid over (w, φ)
+│   ├── eval_latents_xattn_v1_grid.ipynb    # same grid, recomputed from saved latents
+│   ├── decode_latents_xattn_v1.ipynb       # decode saved latents back to images
+│   ├── coverage_latents_xattn_v1.ipynb     # latent-space coverage/density vs guidance scale
 │   ├── demo_galaxy10_adagn.ipynb           # generation demo — AdaGN pipeline
+│   ├── demo_galaxy10_xattn.ipynb           # generation demo — cross-attention pipeline
 │   └── demo_galaxy10_supcon.ipynb          # generation demo — SupCon pipeline
+├── requirements.txt                        # pinned dependencies (reproducible env)
 └── pyproject.toml
 ```
 
@@ -184,9 +212,62 @@ Metrics reported per run:
 
 ## Installation
 
+Developed on **Python 3.11**, **PyTorch 2.9 (CUDA 12.x)**, NVIDIA RTX 4070.
+PyTorch is pinned because diffusion sampling is sensitive to the framework version.
+
 ```bash
+# editable install of the package (loose deps, for development)
 pip install -e ".[dev]"
+
+# or a fully pinned, reproducible environment
+pip install -r requirements.txt
 ```
+
+If the default `torch` wheel does not match your CUDA version, install the correct
+build from https://pytorch.org first, then the rest of `requirements.txt`.
+
+## Pretrained weights
+
+Trained weights are published as **GitHub Release assets** (not committed to git), in
+`.safetensors` format. Each checkpoint ships as a `.model` / `.vae` weight file plus a
+small `.config.json` holding the constructor arguments and latent normalisation stats.
+
+Released:
+- `latent_diffusion_galaxy10_xattn_v1` — VAE + cross-attention latent diffusion (the model used in the latent-coverage analysis)
+- `galaxy10_classifier` — GalaxyCNN evaluation classifier
+
+```bash
+# Download from the release (TODO(pavel): replace with the actual release tag/URL)
+# https://github.com/LLapsus/galaxy-diffusion/releases/tag/TODO(pavel)
+mkdir -p release && cd release
+# e.g. with the GitHub CLI:
+gh release download TODO(pavel) --repo LLapsus/galaxy-diffusion
+cd ..
+```
+
+```python
+import json
+import torch
+from safetensors.torch import load_file
+from galaxy_diffusion.models.vae import VAE
+from galaxy_diffusion.models.unet import LatentUNetCA
+
+cfg = json.load(open("release/latent_diffusion_galaxy10_xattn_v1.config.json"))
+
+vae = VAE(**cfg["vae_config"])
+vae.load_state_dict(load_file("release/latent_diffusion_galaxy10_xattn_v1.vae.safetensors"))
+vae.eval()
+
+unet = LatentUNetCA(**cfg["unet_config"])
+unet.load_state_dict(load_file("release/latent_diffusion_galaxy10_xattn_v1.model.safetensors"))
+unet.eval()
+
+# latent normalisation stats for sampling:
+latents_mean, latents_std = cfg["latents_mean"], cfg["latents_std"]
+```
+
+> The published weights are compatible with the code at tag **TODO(pavel): vX.Y**.
+> Convert your own checkpoints with `python scripts/convert_to_safetensors.py <ckpt.pth>`.
 
 ## Usage
 
@@ -220,6 +301,27 @@ python examples/train_classifier.py \
 ```bash
 pytest tests/ -v
 ```
+
+## What is not included
+
+These are intentionally kept out of the repository:
+
+- **Dataset** — Galaxy10 DECaLS (~2.5 GB HDF5). Download from
+  https://astronn.readthedocs.io/en/latest/galaxy10.html and pass its path via `--data`.
+- **Trained weights** — published as GitHub Release assets (see *Pretrained weights*),
+  not committed to git.
+- **Intermediate checkpoints** — only the final `xattn_v1` diffusion model and the
+  evaluation classifier are released; earlier AdaGN / SupCon checkpoints are not.
+- **Generated latents** — the `.npz` files produced by `examples/generate_latents.py`
+  are large and regenerable, so they are not tracked; regenerate them locally as needed.
+
+## License
+
+Released under **CC0 1.0 Universal** (public domain dedication) — see [LICENSE](LICENSE).
+
+## Citation
+
+TODO(pavel): citation / blog post link.
 
 ## References
 
