@@ -262,7 +262,7 @@ unet.eval()
 latents_mean, latents_std = cfg["latents_mean"], cfg["latents_std"]
 ```
 
-> The published weights are compatible with the code at tag **TODO(pavel): vX.Y**.
+> The published weights are compatible with the code at tag **v1.0**.
 > Convert your own checkpoints with `python scripts/convert_to_safetensors.py <ckpt.pth>`.
 
 ## Usage
