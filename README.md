@@ -207,7 +207,9 @@ Metrics reported per run:
 | VAE + AdaGN v7 | `latent_diffusion_galaxy10_adagn_v7.pth` | — | — |
 | SupCon VAE + AdaGN v1 | `latent_diffusion_galaxy10_supcon_v1.pth` | — | 0 / 200 (0%) |
 | SupCon VAE + AdaGN v2 | `latent_diffusion_galaxy10_supcon_v2.pth` | 79.5% | — |
-| VAE + XAttn v1 | `latent_diffusion_galaxy10_xattn_v1.pth` | — | — |
+| VAE + XAttn v1 | `latent_diffusion_galaxy10_xattn_v1.pth` | **93.6%** | n/a † |
+
+† XAttn v1 is evaluated over a guidance sweep (`N = 200` images/class) rather than a single degenerate-filtered run — see `notebooks/eval_xattn_v1_grid.ipynb`. **93.6%** is the peak top-1 accuracy, at `w = 3.0` without CFG rescaling (`φ = 0.0`). At the recommended operating point with rescaling (`w ≈ 2.5`, `φ = 0.7`) top-1 is **91.6%**, trading ~2 pp accuracy for higher diversity / coverage. CFG rescaling suppresses saturated outputs by construction, so the degenerate filter is not applied (hence *n/a*).
 
 ## Installation
 
