@@ -20,7 +20,9 @@ Sweeping the CFG guidance scale `w` and comparing generated vs. real latents on 
 real-data manifold shows the typicality–diversity trade-off directly: classifier
 recall peaks at intermediate `w` while manifold coverage falls monotonically — rising
 `w` over-extrapolates samples past their own class manifold rather than collapsing
-them onto prototypes. See `notebooks/coverage_latents_xattn_v1.ipynb`.
+them onto prototypes. See the [coverage analysis notebook](notebooks/coverage_latents_xattn_v1.ipynb)
+(GitHub renders it inline, with figures). For end-to-end class-conditioned sampling, see the
+[generation demo](notebooks/demo_galaxy10_xattn.ipynb).
 
 ![Coverage and macro recall vs. guidance scale](docs/figures/coverage_recall_vs_guidance_scale.png)
 
