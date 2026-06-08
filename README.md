@@ -229,38 +229,33 @@ build from https://pytorch.org first, then the rest of `requirements.txt`.
 
 ## Pretrained weights
 
-Trained weights are published as **GitHub Release assets** (not committed to git), in
+Trained weights are published on the **Hugging Face Hub**
+([llapsus/galaxy-diffusion](https://huggingface.co/llapsus/galaxy-diffusion)), in
 `.safetensors` format. Each checkpoint ships as a `.model` / `.vae` weight file plus a
 small `.config.json` holding the constructor arguments and latent normalisation stats.
 
-Released:
+Published:
 - `latent_diffusion_galaxy10_xattn_v1` — VAE + cross-attention latent diffusion (the model used in the latent-coverage analysis)
 - `galaxy10_classifier` — GalaxyCNN evaluation classifier
-
-```bash
-# Download from the release https://huggingface.co/LLapsus/galaxy-diffusion
-# https://github.com/LLapsus/galaxy-diffusion/releases/tag/TODO(pavel)
-mkdir -p release && cd release
-# e.g. with the GitHub CLI:
-gh release download TODO(pavel) --repo LLapsus/galaxy-diffusion
-cd ..
-```
 
 ```python
 import json
 import torch
+from huggingface_hub import snapshot_download
 from safetensors.torch import load_file
+
 from galaxy_diffusion.models.vae import VAE
 from galaxy_diffusion.models.unet import LatentUNetCA
 
-cfg = json.load(open("release/latent_diffusion_galaxy10_xattn_v1.config.json"))
+path = snapshot_download("llapsus/galaxy-diffusion")   # downloads all weight files
+cfg  = json.load(open(f"{path}/latent_diffusion_galaxy10_xattn_v1.config.json"))
 
 vae = VAE(**cfg["vae_config"])
-vae.load_state_dict(load_file("release/latent_diffusion_galaxy10_xattn_v1.vae.safetensors"))
+vae.load_state_dict(load_file(f"{path}/latent_diffusion_galaxy10_xattn_v1.vae.safetensors"))
 vae.eval()
 
 unet = LatentUNetCA(**cfg["unet_config"])
-unet.load_state_dict(load_file("release/latent_diffusion_galaxy10_xattn_v1.model.safetensors"))
+unet.load_state_dict(load_file(f"{path}/latent_diffusion_galaxy10_xattn_v1.model.safetensors"))
 unet.eval()
 
 # latent normalisation stats for sampling:
