@@ -2,7 +2,7 @@
 
 Latent diffusion model with classifier-free guidance (CFG) for conditional image generation on the **Galaxy10 DECaLS** dataset — 17 736 RGB galaxy images from the Dark Energy Camera Legacy Survey, annotated with 10 morphological classes.
 
-![Galaxy10 DECaLS examples - one pre class](figures/galaxy10_decals_examples.png)
+![Galaxy10 DECaLS examples - one pre class](docs/figures/galaxy10_decals_examples.png)
 
 ## Task
 
