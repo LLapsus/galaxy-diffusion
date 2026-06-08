@@ -25,7 +25,7 @@ them onto prototypes. See `notebooks/coverage_latents_xattn_v1.ipynb`.
 ![Coverage and macro recall vs. guidance scale](docs/figures/coverage_recall_vs_guidance_scale.png)
 
 *Coverage decreases and classifier recall peaks at intermediate guidance — best
-all-round operating point ≈ `0.25`, which maintains high recall and increases total coverage.*
+all-round operating point ≈ `2.5`, which maintains high recall and increases total coverage.*
 
 ## Dataset
 
