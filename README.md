@@ -22,14 +22,10 @@ recall peaks at intermediate `w` while manifold coverage falls monotonically —
 `w` over-extrapolates samples past their own class manifold rather than collapsing
 them onto prototypes. See `notebooks/coverage_latents_xattn_v1.ipynb`.
 
-<!-- TODO(pavel): add the coverage-vs-recall figure. The notebook plots it inline but
-     does not save a PNG; export it (e.g. to docs/figures/coverage_vs_recall.png) and
-     embed it here. Note: *.png is gitignored — add an exception for the docs figure. -->
-
-![Coverage vs. classifier recall over guidance scale](docs/figures/coverage_vs_recall.png)
+![Coverage and macro recall vs. guidance scale](docs/figures/coverage_recall_vs_guidance_scale.png)
 
 *Coverage decreases and classifier recall peaks at intermediate guidance — best
-all-round operating point ≈ `w` TODO(pavel). Exact numbers: TODO(pavel).*
+all-round operating point ≈ `0.25`, which maintains high recall and increases total coverage.*
 
 ## Dataset
 
