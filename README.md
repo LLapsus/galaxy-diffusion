@@ -315,10 +315,6 @@ These are intentionally kept out of the repository:
 
 Released under **CC0 1.0 Universal** (public domain dedication) — see [LICENSE](LICENSE).
 
-## Citation
-
-TODO(pavel): citation / blog post link.
-
 ## References
 
 - Rombach et al., *High-Resolution Image Synthesis with Latent Diffusion Models*, CVPR 2022
