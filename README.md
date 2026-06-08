@@ -2,12 +2,12 @@
 
 Latent diffusion model with classifier-free guidance (CFG) for conditional image generation on the **Galaxy10 DECaLS** [dataset](https://astronn.readthedocs.io/en/latest/galaxy10.html) — 17 736 RGB galaxy images from the Dark Energy Camera Legacy Survey, annotated with 10 morphological classes.
 
-![Galaxy10 DECaLS examples - one pre class](docs/figures/galaxy10_decals_examples.png)
+![Galaxy10 DECaLS examples - one per class](docs/figures/galaxy10_decals_examples.png)
 
 ## Task
 
 Generative model producing realistic galaxy images conditioned on morphology class. 
-The wokflow consists of two-stage pipeline:
+The workflow consists of two-stage pipeline:
 
 1. **VAE** — compress 256×256 RGB images into a compact 4×32×32 latent representation.
 2. **Latent diffusion** — train a denoising U-Net in latent space. At inference, reverse diffusion with CFG produces class-conditioned latents, decoded back to images by the VAE.
